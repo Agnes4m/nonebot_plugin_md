@@ -38,4 +38,4 @@ if config.is_b30:
     @b30.handle()
     async def handle_b30(matcher: Matcher, event: Event, args: Message = CommandArg()):
         """处理b30命令"""
-        await handle_command(matcher, event, args, "b30")
+        await handle_command(matcher, event, args, "b30 ")

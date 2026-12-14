@@ -47,9 +47,54 @@ _✨游戏慕斯快跑(muse dash)查询✨_
 
 ## 主要功能
 
-- 1. 初始化 发送`md update`
-- 2. 绑定 发送`md bindname xxx` 或者 `md binduid xxx`
-- 3. b30
+- 初始化：发送 `md update`
+- 绑定账号：发送 `md binduid <uid>` 或 `md bindname <名字>`
+- 查询 b30 成绩单：发送 `md b30`
+- 曲目查询：`md song <曲目名>`、难度排行：`md dif <等级>`
+
+## 绑定账号（第一次使用请先看这里）
+
+`/md b30` 是根据**当前 QQ（机器人收到的 user_id）**去找你绑定的 Muse Dash 账号的。没有绑定时，查询会返回“找不到捏，可能是没绑，试试/md help”。所以第一次使用请按下面顺序操作：
+
+### 1. 先更新曲库
+
+```
+/md update
+```
+
+b30 成绩单要靠曲库和难度表计算 PTT，首次使用（或曲库过旧）先执行这条。
+
+### 2. 拿到你的 UID（推荐）
+
+打开 [MuseDash.moe](https://musedash.moe/) 搜索你的玩家名并进入个人主页，地址栏形如 `https://musedash.moe/player/123456`，其中 `123456` 就是 UID。
+
+### 3. 绑定
+
+两种方式任选其一：
+
+```
+/md binduid <uid>       # 推荐：按 UID 精确绑定，不会重名
+/md bindname <名字>     # 按名字搜索绑定；搜到多个同名玩家会失败，需改用 binduid
+```
+
+绑定成功会回复 `就你小子叫<名字>(<QQ>)啊！`。绑定关系保存在服务端的 `data/md_data/players.json`，按 QQ 区分，每个 QQ 只能绑一个账号。
+
+### 4. 验证
+
+```
+/md b30
+```
+
+能生成成绩单图片就说明绑定成功了。
+
+### 换绑 / 解绑
+
+```
+/md unbind             # 解除当前 QQ 的绑定
+/md binduid <新uid>    # 再绑新账号
+```
+
+> 如果只是想临时查别人的成绩、不想绑定，可以用 `/md b30name <名字>`（搜到多个同名结果时只取第一个）。
 
 ## 使用
 
@@ -57,8 +102,7 @@ _✨游戏慕斯快跑(muse dash)查询✨_
 /md help呼出此菜单
 /md b30:查询当前qq绑定账号b30
 /md update:更新曲库及难度表，首次使用需要更新
-/md binduid uid:使用指定uid与当前qq进行绑定\n"
-
+/md binduid uid:使用指定uid与当前qq进行绑定
 /md bindname 名字:使用指定名字账号与当前qq进行绑定，搜索结果不唯一时无法绑定
 /md unbind:解除当前qq账号绑定
 /md b30name 名字:查询指定名字账号b30，搜索结果不唯一时返回第一个结果

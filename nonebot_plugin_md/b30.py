@@ -6,8 +6,12 @@ from typing import Dict, Tuple, cast
 
 from fuzzywuzzy import fuzz, process
 from lxml import etree
+from nonebot import require
 from nonebot.log import logger
-from nonebot_plugin_htmlrender import template_to_pic as t2p
+
+require("nonebot_plugin_htmlkit")
+
+from nonebot_plugin_htmlkit import template_to_pic as t2p  # noqa: E402
 
 from .message import (
     albums_url,
@@ -43,7 +47,11 @@ def clean_text(text: str) -> str:
 
 async def b30(md_uid: str) -> bytes:
     response = await url_to_msg(url=player_url + md_uid)
+    if not response:
+        return "无法获取玩家数据"
     tree = etree.HTML(response)
+    if tree is None:
+        return "无法解析玩家数据"
 
     ptt_element = tree.xpath(
         '//*[@id="app"]/section/div/div/div/section/div/div/div[2]/div/div[1]/h1',
@@ -64,6 +72,7 @@ async def b30(md_uid: str) -> bytes:
             "overall_ptt": ptt[1:-2],
             "current_time": current_time,
         },
+        max_width=900,
     )
 
 
@@ -149,6 +158,7 @@ async def update_musics() -> bool:
         for entry in json.loads(dif_response):
             musics[entry[0]]["diffdiff"][entry[1]] = entry[4]
 
+        # 难度等级不固定（曾出现 "L" 等新等级），改为按需动态创建，避免 KeyError
         level_dif = {str(i): {} for i in range(1, 13)}
         level_dif.update({"?": {}, "¿": {}})
 
@@ -156,7 +166,7 @@ async def update_musics() -> bool:
         for _, music in musics.items():
             for i, diff in enumerate(music["difficulty"]):
                 if diff != "0":
-                    level_dif[diff][chart_id] = {
+                    level_dif.setdefault(diff, {})[chart_id] = {
                         "name": music["name"],
                         "dif": music["diffdiff"][i],
                     }
@@ -201,8 +211,8 @@ async def mdbot(qq: str, message: str) -> str:
     command_handlers = {
         "帮助": lambda: help_message,
         "help": lambda: help_message,
-        "更新": lambda: update_musics_wrapper(repo),
-        "update": lambda: update_musics_wrapper(repo),
+        "更新": lambda: update_musics_wrapper(),
+        "update": lambda: update_musics_wrapper(),
         "绑定": lambda: bind_wrapper(qq, message_chars),
         "bindname": lambda: bind_wrapper(qq, message_chars),
         "绑定uid": lambda: bind_uid_wrapper(qq, message_chars),
@@ -217,44 +227,44 @@ async def mdbot(qq: str, message: str) -> str:
     }
 
     handler = command_handlers.get(cmd, lambda: "您可真会玩!试试/md help")
-    return await handler()
+    # handler 既有异步函数也有返回纯字符串的同步 lambda，统一处理
+    result = handler()
+    if asyncio.iscoroutine(result):
+        result = await result
+    return result
 
 
 async def update_musics_wrapper() -> str:
-    success = await update_musics(repo)
+    success = await update_musics()
     return "更新完了" if success else "更新失败"
 
 
 async def bind_wrapper(qq: str, message_chars: list) -> str:
     if len(message_chars) < 2:
         return "请输入要绑定的名称"
-    success, name = await bindname(qq, message_chars[1])
+    success, name = await bindname(qq, message_chars[1], repo)
     return f"就你小子叫{name}({qq})啊！" if success else "找不到捏，试试用uid绑定"
 
 
 async def bind_uid_wrapper(qq: str, message_chars: list) -> str:
     if len(message_chars) < 2:
         return "请输入要绑定的UID"
-    success, name = await binduid(qq, message_chars[1])
+    success, name = await binduid(qq, message_chars[1], repo)
     return f"就你小子叫{name}({qq})啊！" if success else "你这uid有问题啊"
 
 
 async def unbind_wrapper(qq: str) -> str:
-    success, name = await unbind(qq)
+    success, name = await unbind(qq, repo)
     return (
         f"呜呜呜{name}({qq})再见了" if success else "找不到捏，可能是没绑，试试/md help"
     )
 
 
 async def b30_wrapper(qq: str) -> str:
-    # try:
-    player_data = await repo.get_musics()
+    player_data = await repo.get_players()
     if qq not in player_data:
         return "找不到捏，可能是没绑，试试/md help"
     return await b30(player_data[qq][1])
-    # except Exception as e:
-    #     logger.error(f"B30 query failed: {e}")
-    #     return "获取数据失败，请稍后再试"
 
 
 async def b30_name_wrapper(message_chars: list) -> str:
@@ -305,11 +315,13 @@ def build_song_info_message(music: dict) -> str:
     message.append(f"作者:{music.get('author', '未知')}")
     message.append(f"bpm:{music.get('bpm', '未知')}")
 
+    difficulty_names = ["萌新", "高手", "大触", "里谱"]
     difficulties = []
     for i, diff in enumerate(music["difficulty"]):
         if diff != "0":
+            label = difficulty_names[i] if i < len(difficulty_names) else f"难度{i + 1}"
             difficulties.append(
-                f"{['萌新','高手','大触','里谱'][i]}:{diff}({music['diffdiff'][i]:.2f)}",
+                f"{label}:{diff}({music['diffdiff'][i]:.2f})",
             )
 
     if difficulties:
