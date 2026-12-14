@@ -125,7 +125,11 @@ async def url_to_byte(url: str):
 
     async with (
         aiohttp.ClientSession() as session,
-        session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=600)) as response,
+        session.get(
+            url,
+            headers=headers,
+            timeout=aiohttp.ClientTimeout(total=600),
+        ) as response,
     ):
         if response.status == 200:
             return await response.read()
@@ -138,7 +142,11 @@ async def url_to_msg(url: str):
 
     async with (
         aiohttp.ClientSession() as session,
-        session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=600)) as response,
+        session.get(
+            url,
+            headers=headers,
+            timeout=aiohttp.ClientTimeout(total=600),
+        ) as response,
     ):
         if response.status == 200:
             return await response.text()
@@ -201,11 +209,13 @@ async def binduid(qq: str, uid: str, repo: MusicDataRepository) -> Tuple[bool, s
 async def uid2name(uid: str) -> str:
     """查询uid对应的玩家名称（官方 API）"""
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(f"{player_api_url}{uid}", headers=headers) as resp:
-                if resp.status != 200:
-                    return "User not Found"
-                data = await resp.json()
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(f"{player_api_url}{uid}", headers=headers) as resp,
+        ):
+            if resp.status != 200:
+                return "User not Found"
+            data = await resp.json()
         return data.get("user", {}).get("nickname") or "User not Found"
     except Exception as e:
         logger.warning(f"查询uid失败: {e}")

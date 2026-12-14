@@ -68,7 +68,8 @@ async def inline_covers(songs: Dict[int, SongInfo]) -> None:
         async with sem:
             try:
                 async with session.get(
-                    cover, timeout=aiohttp.ClientTimeout(total=10),
+                    cover,
+                    timeout=aiohttp.ClientTimeout(total=10),
                 ) as resp:
                     if resp.status == 200:
                         data = await resp.read()
@@ -93,7 +94,9 @@ async def b30(md_uid: str) -> bytes:
         return "无法获取玩家数据"
 
     songs = await parse_songs(
-        player_data.get("plays", []), ce_data or {}, await repo.get_musics(),
+        player_data.get("plays", []),
+        ce_data or {},
+        await repo.get_musics(),
     )
     logger.debug(songs)
     await inline_covers(songs)
@@ -115,7 +118,9 @@ async def b30(md_uid: str) -> bytes:
 
 
 async def parse_songs(
-    plays: list, ce_data: dict, music_data: dict,
+    plays: list,
+    ce_data: dict,
+    music_data: dict,
 ) -> Dict[int, SongInfo]:
     songs = {}
     for i, play in enumerate(plays, 1):
@@ -170,7 +175,7 @@ async def parse_songs(
 
 async def update_musics() -> bool:
     try:
-        data_path.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(data_path.mkdir, parents=True, exist_ok=True)
 
         dif_response, albums_response = await asyncio.gather(
             url_to_msg(dif_url),
@@ -298,7 +303,7 @@ async def b30_wrapper(qq: str) -> str:
 async def b30_name_wrapper(message_chars: list) -> str:
     if len(message_chars) < 2:
         return "请输入玩家名称"
-    md_name, md_uid, _ = await name2uid(message_chars[1])
+    _md_name, md_uid, _ = await name2uid(message_chars[1])
     return await b30(md_uid) if md_uid else "找不到该玩家"
 
 
