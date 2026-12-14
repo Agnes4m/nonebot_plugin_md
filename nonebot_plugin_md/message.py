@@ -13,6 +13,8 @@ help_message = """慕斯快跑b30帮助菜单
     """
 
 base_url = "https://musedash.moe"
+player_api_url = "https://api.musedash.moe/player/"
+ce_url = "https://api.musedash.moe/ce"
 dif_url = "https://api.musedash.moe/diffdiff"
 albums_url = "https://api.musedash.moe/albums"
 search_url = "https://api.musedash.moe/search/"

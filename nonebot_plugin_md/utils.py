@@ -5,10 +5,9 @@ from urllib.parse import quote
 
 import aiofiles
 import aiohttp
-from lxml import etree
 from nonebot.log import logger
 
-from .message import player_url, search_url
+from .message import player_api_url, search_url
 from .model import SongInfo
 
 headers = {
@@ -200,26 +199,17 @@ async def binduid(qq: str, uid: str, repo: MusicDataRepository) -> Tuple[bool, s
 
 
 async def uid2name(uid: str) -> str:
-    response = await url_to_msg(url=player_url + uid)
-    if not response:
-        logger.error("获取玩家信息失败")
+    """查询uid对应的玩家名称（官方 API）"""
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(f"{player_api_url}{uid}", headers=headers) as resp:
+                if resp.status != 200:
+                    return "User not Found"
+                data = await resp.json()
+        return data.get("user", {}).get("nickname") or "User not Found"
+    except Exception as e:
+        logger.warning(f"查询uid失败: {e}")
         return "User not Found"
-    tree = etree.HTML(response)
-    if tree is None:
-        return "User not Found"
-
-    name_elements = tree.xpath(
-        '//*[@id="app"]/section/div/div/div/section/div/div/div[1]/div/div[1]/h1',
-    )
-    if not name_elements or not name_elements[0].text:
-        return "User not Found"
-
-    name_element = name_elements[0].text
-    # 页面标题格式类似 "玩家 XXX 的个人资料 - Muse Dash"，剔除固定前后缀
-    name = name_element.strip()
-    if "的个人资料" in name:
-        name = name.split("的个人资料")[0].strip()
-    return name or "User not Found"
 
 
 async def name2uid(name: str) -> Tuple[str, str, bool]:

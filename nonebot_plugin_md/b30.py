@@ -2,10 +2,10 @@ import asyncio
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Tuple, cast
+from typing import Dict, cast
 
+import aiohttp
 from fuzzywuzzy import fuzz, process
-from lxml import etree
 from nonebot import require
 from nonebot.log import logger
 
@@ -15,10 +15,10 @@ from nonebot_plugin_htmlkit import template_to_pic as t2p  # noqa: E402
 
 from .message import (
     albums_url,
-    base_url,
+    ce_url,
     dif_url,
     help_message,
-    player_url,
+    player_api_url,
 )
 from .model import SongInfo
 from .utils import (
@@ -36,75 +36,68 @@ from .utils import (
 data_path = Path("data/md_data")
 
 
-async def parse_song_href(href: str) -> Tuple[str, int]:
-    parts = href.split("/")
-    return parts[2], int(parts[3])
+async def fetch_json(url: str):
+    """通过 aiohttp 获取 JSON 数据"""
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url) as resp:
+                if resp.status == 200:
+                    return await resp.json()
+    except Exception as e:
+        logger.warning(f"请求 {url} 失败: {e}")
+    return None
 
 
-def clean_text(text: str) -> str:
-    return text.replace(" ", "").replace("\n", "")
+def ce_name(ce_data: dict, group: str, idx) -> str:
+    """把 character_uid / elfin_uid 映射为中文名"""
+    try:
+        names = ce_data.get(group, {}).get("ChineseS", [])
+        return names[int(idx)]
+    except (ValueError, TypeError, IndexError):
+        return "未知"
 
 
 async def b30(md_uid: str) -> bytes:
-    response = await url_to_msg(url=player_url + md_uid)
-    if not response:
-        return "无法获取玩家数据"
-    tree = etree.HTML(response)
-    if tree is None:
-        return "无法解析玩家数据"
-
-    ptt_element = tree.xpath(
-        '//*[@id="app"]/section/div/div/div/section/div/div/div[2]/div/div[1]/h1',
+    if not md_uid:
+        return "无效的玩家UID"
+    player_data, ce_data = await asyncio.gather(
+        fetch_json(player_api_url + md_uid),
+        fetch_json(ce_url),
     )
-    if not ptt_element:
-        return "无法解析玩家数据"
+    if not player_data:
+        return "无法获取玩家数据"
 
-    ptt = clean_text(ptt_element[0].text)
-    songs = await parse_songs(tree, await repo.get_musics())
+    songs = await parse_songs(player_data.get("plays", []), ce_data or {}, await repo.get_musics())
     logger.debug(songs)
+    overall_ptt = player_data.get("rl", 0)
     current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     return await t2p(
         template_path=Path(__file__).parent / "template",
         template_name="b30.html",
         templates={
             "songs": songs,
-            "player_name": await uid2name(md_uid),
-            "overall_ptt": ptt[1:-2],
+            "player_name": player_data.get("user", {}).get("nickname") or await uid2name(md_uid),
+            "overall_ptt": f"{overall_ptt:.3f}",
             "current_time": current_time,
         },
         max_width=900,
     )
 
 
-async def parse_songs(tree: etree._Element, music_data: dict) -> Dict[int, SongInfo]:
+async def parse_songs(plays: list, ce_data: dict, music_data: dict) -> Dict[int, SongInfo]:
     songs = {}
-    song_elements = tree.xpath("/html/body/div/section/div/div/div//nav")
-
-    for i, element in enumerate(song_elements[1:], 1):
+    for i, play in enumerate(plays, 1):
         try:
-            # 提取歌曲链接
-            song_link = element.xpath("./div[4]/div/a[2]/@href")
-            if not song_link:
-                continue
-            song_uid, song_dif = await parse_song_href(song_link[0])
-
-            # 提取准确率, 总分和人物
-            acc_element = element.xpath("./div[3]/div/p[1]/text()")
-            if not acc_element:
-                logger.debug(f"元素 {i} 中没有找到准确率数据")
-                continue
-            acc = float(acc_element[0].strip("%")) / 100
-            song_socre = str(element.xpath("./div[3]/div/p[2]/text()")[0])
-            song_pat, song_role = (
-                str(element.xpath("./div[3]/div/p[3]/text()")[0])
-            ).split("/")
-
-            # 验证音乐数据
+            song_uid = play["uid"]
+            song_dif = play["difficulty"]
             if song_uid not in music_data:
                 continue
 
             music = music_data[song_uid]
+            if not isinstance(song_dif, int) or song_dif < 0 or song_dif >= len(music["diffdiff"]):
+                continue
             diff = music["diffdiff"][song_dif]
+            acc = play["acc"] / 100
 
             song_info = {
                 "uid": song_uid,
@@ -112,16 +105,15 @@ async def parse_songs(tree: etree._Element, music_data: dict) -> Dict[int, SongI
                 "acc": acc,
                 "ptt": diff * acc,
                 "diffdiff": diff,
-                "name": music["ChineseS"]["name"],
-                "pic": (
-                    base_url + element.xpath(".//img/@src")[0]
-                    if element.xpath(".//img/@src")
-                    else ""
-                ),
-                "score": song_socre,
-                "role": song_role,
-                "pat": song_pat,
+                "name": music["name"],
+                # /albums 只给 cover 名（无 hash），官方静态站 /covers/{cover}.webp 可直接访问
+                "pic": f"https://musedash.moe/covers/{music['cover']}.webp",
+                "score": str(play["score"]),
+                "role": ce_name(ce_data, "c", play.get("character_uid")),
+                "pat": ce_name(ce_data, "e", play.get("elfin_uid")),
             }
+            # 保持为 dict：find_existing_song / update_song_info 用下标访问，
+            # 模板里 Jinja2 的 song.ptt 也能正确解析为 dict 键值
             song_info = cast(SongInfo, song_info)
 
             existing_song = find_existing_song(songs, song_info)
