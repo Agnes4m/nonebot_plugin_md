@@ -1,199 +1,209 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <title>MuseDash B30 成绩单</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #FF6B9D;
-            --secondary-color: #FF8CAD;
-            --background-color: #FFF5F8;
-            --card-bg: #FFFFFF;
-            --text-color: #333333;
-            --text-light: #666666;
-            --text-lighter: #999999;
+            --primary: #FF5C93;
+            --primary-soft: #FF8FB1;
+            --accent: #7C6BFF;
+            --bg: #FDEEF4;
+            --card: #FFFFFF;
+            --text: #2B2B3A;
+            --muted: #8C8CA3;
+            --line: #F0E4EA;
         }
-        
+
+        * { box-sizing: border-box; }
+
         body {
-            font-family: 'Noto Sans SC', sans-serif;
-            background-color: var(--background-color);
+            font-family: 'Microsoft YaHei', 'Segoe UI', 'Noto Sans CJK SC', sans-serif;
+            background: var(--bg);
             margin: 0;
-            padding: 10px;
-            color: var(--text-color);
+            padding: 12px;
+            color: var(--text);
         }
-        
-        .container {
+
+        .sheet {
             width: 900px;
             margin: 0 auto;
-            background-color: var(--card-bg);
-            border-radius: 8px;
-            padding: 15px;
-            position: relative;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            background: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 6px 24px rgba(255, 92, 147, 0.10);
         }
-        
-        .container::before {
-            content: "";
+
+        .hero {
+            background: linear-gradient(120deg, var(--primary), var(--primary-soft) 55%, var(--accent));
+            color: #fff;
+            padding: 18px 24px 16px;
+            position: relative;
+            height: 76px;
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+        .hero .sub {
+            font-size: 11px;
+            opacity: .85;
+            margin-top: 3px;
+        }
+
+        .ptt-badge {
+            position: absolute;
+            right: 24px;
+            top: 18px;
+            background: rgba(255,255,255,.2);
+            border: 1px solid rgba(255,255,255,.45);
+            border-radius: 12px;
+            padding: 6px 14px;
+            text-align: center;
+        }
+
+        .ptt-badge .label {
+            display: block;
+            font-size: 10px;
+            opacity: .85;
+        }
+
+        .ptt-badge .value {
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        table.grid {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 10px;
+        }
+
+        table.grid td {
+            width: 33.33%;
+            vertical-align: top;
+            padding: 0;
+        }
+
+        .card {
+            position: relative;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 8px 8px 8px 8px;
+            background: linear-gradient(180deg, #fff, #FFFAFC);
+            overflow: hidden;
+            height: 100px;
+            white-space: nowrap;
+        }
+
+        .rank {
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 3px;
-            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
-        }
-        
-        .header {
-            text-align: center;
-            margin-bottom: 10px;
-        }
-        
-        .header h1 {
-            color: var(--primary-color);
-            margin: 0 0 5px;
-            font-size: 18px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: #fff;
+            font-size: 11px;
             font-weight: 700;
+            padding: 2px 7px 2px 6px;
+            border-radius: 12px 0 10px 0;
+            min-width: 26px;
+            text-align: center;
         }
-        
-        .score-container {
-            display: inline-block;
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            padding: 3px 10px;
+
+        .cover {
+            width: 64px;
+            height: 64px;
+            float: left;
+            margin-right: 8px;
             border-radius: 10px;
-            color: white;
-            font-weight: 700;
-            font-size: 13px;
-        }
-        
-        .song-grid {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
-        }
-        
-        .song-card {
-            position: relative;
-            padding: 5px;
-            text-align: center;
-        }
-        
-        .song-cover-container {
-            position: relative;
-            width: 70px;
-            height: 70px;
-            margin: 0 auto;
-        }
-        
-        .song-cover {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
             object-fit: cover;
-            border: 2px solid white;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            background: #F7E1EA;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,.12);
         }
-        
-        .song-ptt {
-            position: absolute;
-            top: -5px;
-            left: -5px;
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            color: white;
-            width: auto;
-            min-width: 24px;
-            height: 20px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            font-size: 11px;
-            border: 1px solid white;
-            z-index: 2;
-            padding: 0 4px;
-        }
-        
-        .song-detail {
-            position: absolute;
-            font-size: 9px;
-            font-weight: 500;
-            padding: 1px 3px;
-            border-radius: 3px;
-            background: rgba(255,255,255,0.9);
-            min-width: 18px;
-            text-align: center;
-        }
-        
-        .difficulty {
-            top: -3px;
-            right: -3px;
-            background: #FFD166;
-            color: #7A5A00;
-        }
-        
-        .diffdiff {
-            bottom: -3px;
-            left: -3px;
-            background: #E3F2FD;
-            color: #0D47A1;
-        }
-        
-        .accuracy {
-            bottom: -3px;
-            right: -3px;
-            background: #E8F5E9;
-            color: #2E7D32;
-        }
-        
-        .song-title {
-            font-weight: 500;
-            font-size: 11px;
-            white-space: nowrap;
+
+        .song-name {
+            font-size: 12px;
+            font-weight: 700;
+            margin: 2px 0 6px 24px;
             overflow: hidden;
             text-overflow: ellipsis;
-            margin-top: 2px;
+            white-space: nowrap;
         }
-        
+
+        .tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: 8px;
+            line-height: 1.5;
+            margin-right: 3px;
+            margin-bottom: 3px;
+        }
+
+        .tag.dif { background: #FFF0D6; color: #B26A00; }
+        .tag.const { background: #EDE9FF; color: #5B48C7; }
+        .tag.acc { background: #E4F7EA; color: #237A3E; }
+        .tag.ptt { background: var(--primary); color: #fff; }
+
+        .meta {
+            font-size: 10px;
+            color: var(--muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            line-height: 1.5;
+        }
+
+        .meta .score { color: var(--text); font-weight: 700; }
+
         .footer {
             text-align: center;
-            margin-top: 10px;
-            color: var(--text-lighter);
+            padding: 10px;
             font-size: 10px;
-            padding-top: 8px;
-            border-top: 1px dashed #EEE;
+            color: var(--muted);
+            border-top: 1px dashed var(--line);
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
+    <div class="sheet">
+        <div class="hero">
             <h1>{{ player_name }} 的 B30 成绩单</h1>
-            <div class="score-container">
-                综合评分: {{ overall_ptt }}
+            <div class="sub">MUSE DASH · BEST 30</div>
+            <div class="ptt-badge">
+                <span class="label">综合评分</span>
+                <span class="value">{{ overall_ptt }}</span>
             </div>
         </div>
-        
-        <div class="song-grid">
+
+        <table class="grid">
             {% for rank, song in songs.items() %}
-            <div class="song-card">
-                <div class="song-cover-container">
-                    <div class="song-ptt">{{ "%.2f"|format(song.ptt) }}</div>
-                    <img class="song-cover" src="{{ song.pic }}" alt="{{ song.name }}" loading="lazy">
-                    <div class="song-detail difficulty">Lv.{{ song.dif }}</div>
-                    <div class="song-detail diffdiff">{{ "%.2f"|format(song.diffdiff) }}</div>
-                    <div class="song-detail accuracy">{{ (song.acc * 100)|round(1) }}%</div>
+            {% if loop.index0 % 3 == 0 %}<tr>{% endif %}
+            <td>
+                <div class="card">
+                    <div class="rank">{{ rank }}</div>
+                    <img class="cover" src="{{ song.pic }}" alt="">
+                    <div class="song-name" title="{{ song.name }}">{{ song.name }}</div>
+                    <span class="tag dif">Lv.{{ song.dif }}</span>
+                    <span class="tag const">{{ "%.2f"|format(song.diffdiff) }}</span>
+                    <span class="tag acc">{{ (song.acc * 100)|round(1) }}%</span>
+                    <span class="tag ptt">{{ "%.2f"|format(song.ptt) }}</span>
+                    <div class="meta">SCORE <span class="score">{{ "{:,}".format(song.score|int) }}</span></div>
+                    <div class="meta">{{ song.role }} · {{ song.pat }}</div>
                 </div>
-                <div class="song-title" title="{{ song.name }}">{{ song.name }}</div>
-                <div class="song-title" title="总分">总分: {{ song.score }}</div>
-                <div class="song-title" title="角色">角色: {{ song.role }}</div>
-                <div class="song-title" title="宠物">宠物: {{ song.pat }}</div>
-            </div>
+            </td>
+            {% if loop.index0 % 3 == 2 or loop.last %}</tr>{% endif %}
             {% endfor %}
-        </div>
-        
-        <div class="footer">
-            Generated by MuseDash Bot | {{ current_time }}
-        </div>
+        </table>
+
+        <div class="footer">Generated by MuseDash Bot · {{ current_time }}</div>
     </div>
 </body>
 </html>

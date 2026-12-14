@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 from datetime import datetime
 from pathlib import Path
@@ -39,10 +40,9 @@ data_path = Path("data/md_data")
 async def fetch_json(url: str):
     """通过 aiohttp 获取 JSON 数据"""
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url) as resp:
-                if resp.status == 200:
-                    return await resp.json()
+        async with aiohttp.ClientSession() as session, session.get(url) as resp:
+            if resp.status == 200:
+                return await resp.json()
     except Exception as e:
         logger.warning(f"请求 {url} 失败: {e}")
     return None
@@ -57,6 +57,31 @@ def ce_name(ce_data: dict, group: str, idx) -> str:
         return "未知"
 
 
+async def inline_covers(songs: Dict[int, SongInfo]) -> None:
+    """预下载封面并转成 data URL，避免渲染时 htmlkit 的外网抓取失败导致封面空白。"""
+    sem = asyncio.Semaphore(10)
+
+    async def fetch(session: aiohttp.ClientSession, song: SongInfo) -> None:
+        cover = song.get("pic", "")
+        if not cover.startswith("http"):
+            return
+        async with sem:
+            try:
+                async with session.get(
+                    cover, timeout=aiohttp.ClientTimeout(total=10),
+                ) as resp:
+                    if resp.status == 200:
+                        data = await resp.read()
+                        song["pic"] = (
+                            "data:image/webp;base64," + base64.b64encode(data).decode()
+                        )
+            except Exception as e:
+                logger.warning(f"下载封面失败 {cover}: {e}")
+
+    async with aiohttp.ClientSession() as session:
+        await asyncio.gather(*(fetch(session, song) for song in songs.values()))
+
+
 async def b30(md_uid: str) -> bytes:
     if not md_uid:
         return "无效的玩家UID"
@@ -67,8 +92,11 @@ async def b30(md_uid: str) -> bytes:
     if not player_data:
         return "无法获取玩家数据"
 
-    songs = await parse_songs(player_data.get("plays", []), ce_data or {}, await repo.get_musics())
+    songs = await parse_songs(
+        player_data.get("plays", []), ce_data or {}, await repo.get_musics(),
+    )
     logger.debug(songs)
+    await inline_covers(songs)
     overall_ptt = player_data.get("rl", 0)
     current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     return await t2p(
@@ -76,15 +104,19 @@ async def b30(md_uid: str) -> bytes:
         template_name="b30.html",
         templates={
             "songs": songs,
-            "player_name": player_data.get("user", {}).get("nickname") or await uid2name(md_uid),
+            "player_name": player_data.get("user", {}).get("nickname")
+            or await uid2name(md_uid),
             "overall_ptt": f"{overall_ptt:.3f}",
             "current_time": current_time,
         },
         max_width=900,
+        dpi=144.0,
     )
 
 
-async def parse_songs(plays: list, ce_data: dict, music_data: dict) -> Dict[int, SongInfo]:
+async def parse_songs(
+    plays: list, ce_data: dict, music_data: dict,
+) -> Dict[int, SongInfo]:
     songs = {}
     for i, play in enumerate(plays, 1):
         try:
@@ -94,7 +126,11 @@ async def parse_songs(plays: list, ce_data: dict, music_data: dict) -> Dict[int,
                 continue
 
             music = music_data[song_uid]
-            if not isinstance(song_dif, int) or song_dif < 0 or song_dif >= len(music["diffdiff"]):
+            if (
+                not isinstance(song_dif, int)
+                or song_dif < 0
+                or song_dif >= len(music["diffdiff"])
+            ):
                 continue
             diff = music["diffdiff"][song_dif]
             acc = play["acc"] / 100
