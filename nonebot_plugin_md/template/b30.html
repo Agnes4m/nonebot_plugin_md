@@ -1,209 +1,101 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>MuseDash B30 成绩单</title>
-    <style>
-        :root {
-            --primary: #FF5C93;
-            --primary-soft: #FF8FB1;
-            --accent: #7C6BFF;
-            --bg: #FDEEF4;
-            --card: #FFFFFF;
-            --text: #2B2B3A;
-            --muted: #8C8CA3;
-            --line: #F0E4EA;
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            font-family: 'Microsoft YaHei', 'Segoe UI', 'Noto Sans CJK SC', sans-serif;
-            background: var(--bg);
-            margin: 0;
-            padding: 12px;
-            color: var(--text);
-        }
-
-        .sheet {
-            width: 900px;
-            margin: 0 auto;
-            background: var(--card);
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 6px 24px rgba(255, 92, 147, 0.10);
-        }
-
-        .hero {
-            background: linear-gradient(120deg, var(--primary), var(--primary-soft) 55%, var(--accent));
-            color: #fff;
-            padding: 18px 24px 16px;
-            position: relative;
-            height: 76px;
-        }
-
-        .hero h1 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: .5px;
-        }
-
-        .hero .sub {
-            font-size: 11px;
-            opacity: .85;
-            margin-top: 3px;
-        }
-
-        .ptt-badge {
-            position: absolute;
-            right: 24px;
-            top: 18px;
-            background: rgba(255,255,255,.2);
-            border: 1px solid rgba(255,255,255,.45);
-            border-radius: 12px;
-            padding: 6px 14px;
-            text-align: center;
-        }
-
-        .ptt-badge .label {
-            display: block;
-            font-size: 10px;
-            opacity: .85;
-        }
-
-        .ptt-badge .value {
-            font-size: 22px;
-            font-weight: 800;
-            line-height: 1.1;
-        }
-
-        table.grid {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 10px;
-        }
-
-        table.grid td {
-            width: 33.33%;
-            vertical-align: top;
-            padding: 0;
-        }
-
-        .card {
-            position: relative;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            padding: 8px 8px 8px 8px;
-            background: linear-gradient(180deg, #fff, #FFFAFC);
-            overflow: hidden;
-            height: 100px;
-            white-space: nowrap;
-        }
-
-        .rank {
-            position: absolute;
-            top: 0;
-            left: 0;
-            background: linear-gradient(135deg, var(--primary), var(--accent));
-            color: #fff;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 2px 7px 2px 6px;
-            border-radius: 12px 0 10px 0;
-            min-width: 26px;
-            text-align: center;
-        }
-
-        .cover {
-            width: 64px;
-            height: 64px;
-            float: left;
-            margin-right: 8px;
-            border-radius: 10px;
-            object-fit: cover;
-            background: #F7E1EA;
-            border: 2px solid #fff;
-            box-shadow: 0 2px 6px rgba(0,0,0,.12);
-        }
-
-        .song-name {
-            font-size: 12px;
-            font-weight: 700;
-            margin: 2px 0 6px 24px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .tag {
-            display: inline-block;
-            font-size: 10px;
-            font-weight: 600;
-            padding: 1px 5px;
-            border-radius: 8px;
-            line-height: 1.5;
-            margin-right: 3px;
-            margin-bottom: 3px;
-        }
-
-        .tag.dif { background: #FFF0D6; color: #B26A00; }
-        .tag.const { background: #EDE9FF; color: #5B48C7; }
-        .tag.acc { background: #E4F7EA; color: #237A3E; }
-        .tag.ptt { background: var(--primary); color: #fff; }
-
-        .meta {
-            font-size: 10px;
-            color: var(--muted);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            line-height: 1.5;
-        }
-
-        .meta .score { color: var(--text); font-weight: 700; }
-
-        .footer {
-            text-align: center;
-            padding: 10px;
-            font-size: 10px;
-            color: var(--muted);
-            border-top: 1px dashed var(--line);
-        }
-    </style>
+<meta charset="utf-8">
+<title>Muse Dash · Best 30</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; width:1260px; background:#94eee9; color:#242051;
+       font:16px "DejaVu Sans","Noto Sans CJK SC",sans-serif; }
+.banner {display:block;width:1260px;height:420px;}
+.profile {position:relative;height:92px;background:#25204f;color:white;border-top:6px solid #fff;}
+.label,.name,.rating {position:absolute;font-weight:bold;}
+.label {top:22px;left:32px;font-size:25px;background:#fa3679;color:white;padding:5px 16px;
+        border-radius:8px; font-style:italic;}
+.name {left:252px;top:18px;font-size:36px;white-space:nowrap;}
+.rating {right:32px;top:9px;font-size:51px;color:#fff352;}
+.rating small {font-size:19px;color:white;letter-spacing:2px;}
+.board {padding:20px 22px 5px;}
+.row {position:relative;height:221px;}
+.card {position:absolute;width:396px;height:208px;border:3px solid #272358;border-radius:14px;
+       overflow:hidden; background:white;box-shadow:0 5px 0 #48899f;}
+.head {width:396px;height:35px;border-radius:10px 10px 0 0;color:white;font-size:18px;font-weight:bold;line-height:35px;}
+.rank {position:absolute;left:0;top:0;width:57px;border-radius:10px 0 0 0;text-align:center;background:#292458;
+       font-size:18px;font-weight:bold;color:white;}
+.r1 {background:#fff054;color:#25204f;}
+.r2 {background:#d6f2ff;color:#25204f;}
+.r3 {background:#ffc08e;color:#25204f;}
+.title {position:absolute;left:67px;width:315px;height:35px;white-space:nowrap;overflow:hidden;}
+.cover {position:absolute;left:12px;top:45px;width:88px;height:88px;border-radius:44px;background:#e9e8f9;}
+.acc,.points,.level,.score,.team,.unit,.portrait,.who,.kind {position:absolute;}
+.acc {left:112px;top:43px;font-weight:bold;font-size:31px;letter-spacing:-1px;}
+.points {right:12px;top:48px;font-size:21px;line-height:30px;font-weight:bold;
+         color:white;background:#272358;padding:0 8px;border-radius:7px;}
+.points small {font-size:12px;}
+.level,.score {top:89px;font-size:15px;line-height:20px;font-weight:bold;}
+.level {left:112px;}
+.score {right:13px;text-align:right;}
+.score b {font-size:18px;}
+.team {top:143px;left:0;width:396px;height:59px;border-radius:0 0 10px 10px;border-top:2px solid #e0ddf1;background:#f6f5ff;}
+.unit {top:3px;height:54px;width:215px;}
+.role {left:7px;}
+.pet {left:224px;width:164px;}
+.portrait {left:0;top:0;width:52px;height:52px;border-radius:9px;}
+.who,.kind {left:6px;white-space:nowrap;}
+.with-art .who,.with-art .kind {left:55px;}
+.kind {top:2px;color:#8a3c9f;font-size:13px;font-weight:bold;}
+.pet .kind {color:#00797e;}
+.who {top:22px;font-size:16px;font-weight:bold;}
+.footer {background:#25204f;color:#ffffff;text-align:center;padding:16px;font-size:17px;letter-spacing:1px;}
+.empty {text-align:center;padding:64px;font-size:26px;}
+</style>
 </head>
 <body>
-    <div class="sheet">
-        <div class="hero">
-            <h1>{{ player_name }} 的 B30 成绩单</h1>
-            <div class="sub">MUSE DASH · BEST 30</div>
-            <div class="ptt-badge">
-                <span class="label">综合评分</span>
-                <span class="value">{{ overall_ptt }}</span>
-            </div>
+{% macro fit(value, limit) -%}
+    {%- set ns = namespace(width=0, text='') -%}
+    {%- for c in value -%}
+        {%- set ns.width = ns.width + (2 if c > '~' or c in 'MW@' else 1) -%}
+        {%- if ns.width <= limit -%}{% set ns.text = ns.text ~ c %}{%- endif -%}
+    {%- endfor -%}
+    {{- ns.text|e }}{{ '…' if ns.width > limit else '' -}}
+{%- endmacro %}
+<img class="banner" src="best30.png" alt="BEST 30">
+<div class="profile">
+    <div class="label">MUSE DASH</div>
+    <div class="name">{{ fit(player_name, 23) }}</div>
+    <div class="rating"><small>RATING</small> {{ overall_ptt|e }}</div>
+</div>
+<div class="board">
+{% for song in songs.values() %}
+    {% set level = song.dif|int %}
+    {% set color = '#8541ca' if level >= 10 else '#dc286a' if level >= 7 else '#2474c1' if level >= 4 else '#097e77' %}
+    {% if loop.index0 % 3 == 0 %}<div class="row">{% endif %}
+    <div class="card" style="left:{{ loop.index0 % 3 * 410 }}px">
+        <div class="head" style="background:{{ color }}">
+            <span class="rank r{{ loop.index }}">#{{ '%02d'|format(loop.index) }}</span>
+            <span class="title"{% if song.name|length > 18 %} style="font-size:15px"{% endif %}>{{ fit(song.name, 29 if song.name|length > 18 else 24) }}</span>
         </div>
-
-        <table class="grid">
-            {% for rank, song in songs.items() %}
-            {% if loop.index0 % 3 == 0 %}<tr>{% endif %}
-            <td>
-                <div class="card">
-                    <div class="rank">{{ rank }}</div>
-                    <img class="cover" src="{{ song.pic }}" alt="">
-                    <div class="song-name" title="{{ song.name }}">{{ song.name }}</div>
-                    <span class="tag dif">Lv.{{ song.dif }}</span>
-                    <span class="tag const">{{ "%.2f"|format(song.diffdiff) }}</span>
-                    <span class="tag acc">{{ (song.acc * 100)|round(1) }}%</span>
-                    <span class="tag ptt">{{ "%.2f"|format(song.ptt) }}</span>
-                    <div class="meta">SCORE <span class="score">{{ "{:,}".format(song.score|int) }}</span></div>
-                    <div class="meta">{{ song.role }} · {{ song.pat }}</div>
-                </div>
-            </td>
-            {% if loop.index0 % 3 == 2 or loop.last %}</tr>{% endif %}
+        {% if song.pic %}<img class="cover" src="{{ song.pic|e }}" alt="">{% else %}<div class="cover"></div>{% endif %}
+        <div class="acc">{{ '%.2f'|format(song.acc * 100) }}%</div>
+        <div class="points"><small>PTT</small> {{ '%.2f'|format(song.ptt) }}</div>
+        <div class="level" style="color:{{ color }}">Lv.{{ song.dif|e }}<br>定数 {{ '%.2f'|format(song.diffdiff) }}</div>
+        <div class="score">得分<br><b>{{ '{:,}'.format(song.score|int) }}</b></div>
+        <div class="team">
+            {% for kind, label, name in [('role','角色',song.role), ('pet','精灵',song.pat)] %}
+            {% set art = (portraits|default({})).get(name) %}
+            <div class="unit {{ kind }}{% if art %} with-art{% endif %}">
+                {% if art %}<img class="portrait" src="{{ art|e }}" alt="">{% endif %}
+                <div class="kind">{{ label }}</div>
+                <div class="who">{{ fit(name or '未知', 16 if kind == 'role' else 10) }}</div>
+            </div>
             {% endfor %}
-        </table>
-
-        <div class="footer">Generated by MuseDash Bot · {{ current_time }}</div>
+        </div>
     </div>
+    {% if loop.index % 3 == 0 or loop.last %}</div>{% endif %}
+{% else %}
+    <div class="empty">暂无可展示的成绩</div>
+{% endfor %}
+</div>
+<div class="footer">MUSE DASH　/　BEST {{ songs|length }}　　 ★　　 {{ current_time|e }}</div>
 </body>
 </html>

@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 
 class ConfigModel(BaseModel):
+    md_download_portraits: bool = True
     is_b30: bool = True
 
 

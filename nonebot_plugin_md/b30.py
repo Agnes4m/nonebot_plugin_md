@@ -1,9 +1,8 @@
 import asyncio
-import base64
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, cast
+from typing import Dict, Union
 
 import aiohttp
 from fuzzywuzzy import fuzz, process
@@ -14,6 +13,8 @@ require("nonebot_plugin_htmlkit")
 
 from nonebot_plugin_htmlkit import template_to_pic as t2p  # noqa: E402
 
+from .artwork import prepare_artwork
+from .config import config
 from .message import (
     albums_url,
     ce_url,
@@ -25,12 +26,10 @@ from .model import SongInfo
 from .utils import (
     bindname,
     binduid,
-    find_existing_song,
     name2uid,
     repo,
     uid2name,
     unbind,
-    update_song_info,
     url_to_msg,
 )
 
@@ -40,7 +39,10 @@ data_path = Path("data/md_data")
 async def fetch_json(url: str):
     """通过 aiohttp 获取 JSON 数据"""
     try:
-        async with aiohttp.ClientSession() as session, session.get(url) as resp:
+        async with (
+            aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as session,
+            session.get(url) as resp,
+        ):
             if resp.status == 200:
                 return await resp.json()
     except Exception as e:
@@ -52,38 +54,13 @@ def ce_name(ce_data: dict, group: str, idx) -> str:
     """把 character_uid / elfin_uid 映射为中文名"""
     try:
         names = ce_data.get(group, {}).get("ChineseS", [])
-        return names[int(idx)]
+        index = int(idx)
+        return names[index] if 0 <= index < len(names) else "未知"
     except (ValueError, TypeError, IndexError):
         return "未知"
 
 
-async def inline_covers(songs: Dict[int, SongInfo]) -> None:
-    """预下载封面并转成 data URL，避免渲染时 htmlkit 的外网抓取失败导致封面空白。"""
-    sem = asyncio.Semaphore(10)
-
-    async def fetch(session: aiohttp.ClientSession, song: SongInfo) -> None:
-        cover = song.get("pic", "")
-        if not cover.startswith("http"):
-            return
-        async with sem:
-            try:
-                async with session.get(
-                    cover,
-                    timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status == 200:
-                        data = await resp.read()
-                        song["pic"] = (
-                            "data:image/webp;base64," + base64.b64encode(data).decode()
-                        )
-            except Exception as e:
-                logger.warning(f"下载封面失败 {cover}: {e}")
-
-    async with aiohttp.ClientSession() as session:
-        await asyncio.gather(*(fetch(session, song) for song in songs.values()))
-
-
-async def b30(md_uid: str) -> bytes:
+async def b30(md_uid: str) -> Union[bytes, str]:
     if not md_uid:
         return "无效的玩家UID"
     player_data, ce_data = await asyncio.gather(
@@ -98,21 +75,24 @@ async def b30(md_uid: str) -> bytes:
         ce_data or {},
         await repo.get_musics(),
     )
-    logger.debug(songs)
-    await inline_covers(songs)
-    overall_ptt = player_data.get("rl", 0)
+    if not songs:
+        return "暂无可展示的成绩，请确认有游玩记录并使用 /md update 更新曲库"
+    portraits = await prepare_artwork(songs, data_path, config.md_download_portraits)
+    overall_ptt = player_data.get("rl") or 0
     current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     return await t2p(
         template_path=Path(__file__).parent / "template",
         template_name="b30.html",
         templates={
             "songs": songs,
+            "portraits": portraits,
             "player_name": player_data.get("user", {}).get("nickname")
-            or await uid2name(md_uid),
+            or await uid2name(md_uid)
+            or str(md_uid),
             "overall_ptt": f"{overall_ptt:.3f}",
             "current_time": current_time,
         },
-        max_width=900,
+        max_width=1260,
         dpi=144.0,
     )
 
@@ -140,7 +120,7 @@ async def parse_songs(
             diff = music["diffdiff"][song_dif]
             acc = play["acc"] / 100
 
-            song_info = {
+            song_info: SongInfo = {
                 "uid": song_uid,
                 "dif": music["difficulty"][song_dif],
                 "acc": acc,
@@ -149,28 +129,26 @@ async def parse_songs(
                 "name": music["name"],
                 # /albums 只给 cover 名（无 hash），官方静态站 /covers/{cover}.webp 可直接访问
                 "pic": f"https://musedash.moe/covers/{music['cover']}.webp",
-                "score": str(play["score"]),
+                "score": str(int(play["score"])),
                 "role": ce_name(ce_data, "c", play.get("character_uid")),
                 "pat": ce_name(ce_data, "e", play.get("elfin_uid")),
             }
-            # 保持为 dict：find_existing_song / update_song_info 用下标访问，
-            # 模板里 Jinja2 的 song.ptt 也能正确解析为 dict 键值
-            song_info = cast(SongInfo, song_info)
-
-            existing_song = find_existing_song(songs, song_info)
-            if existing_song:
-                if acc > existing_song["acc"]:
-                    update_song_info(existing_song, song_info)
-                continue
-
-            songs[len(songs) + 1] = song_info
+            # 同一显示等级可能有多个谱面，使用原始难度索引区分。
+            key = (song_uid, song_dif)
+            old = songs.get(key)
+            if old is None or (acc, int(play["score"])) > (
+                old["acc"],
+                int(old["score"]),
+            ):
+                songs[key] = song_info
 
         except Exception as e:
             logger.warning(f"解析歌曲 {i} 失败: {e}")
             continue
 
     # 按PTT降序排序并取前30
-    return dict(sorted(songs.items(), key=lambda x: x[1]["ptt"], reverse=True)[:30])
+    best = sorted(songs.values(), key=lambda song: song["ptt"], reverse=True)[:30]
+    return dict(enumerate(best, 1))
 
 
 async def update_musics() -> bool:

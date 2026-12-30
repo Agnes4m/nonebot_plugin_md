@@ -7,6 +7,7 @@ authors = [
 ]
 dependencies = [
     "nonebot2>=2.1.1",
+    "arclet-alconna>=1.8.44,<2.0.0a0",
     "nonebot-plugin-alconna>=0.58.5",
     "nonebot-plugin-htmlkit>=0.1.0rc5",
     "aiohttp>=3.8.1",
@@ -32,7 +33,7 @@ license = {text = "AGPL-3.0"}
 homepage = "https://github.com/Agnes4m/nonebot_plugin_md"
 
 [tool.pdm.build]
-includes = []
+includes = ["nonebot_plugin_md"]
 
 [tool.pdm.version]
 source = "file"
@@ -55,7 +56,7 @@ include = '\.pyi?$'
 extra-standard-library = ["typing_extensions"]
 
 [tool.pytest.ini_options]
-addopts = "--cov=nonebot_plugin_md --cov-report=xml"
+testpaths = ["tests"]
 
 [tool.ruff.lint]
 ignore = [
