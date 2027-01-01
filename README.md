@@ -191,3 +191,9 @@ conda install nonebot-plugin-md
 ## 🌐 感谢
 
 - [MDbot](https://github.com/Doctorade/MDBot)- 源代码来源
+
+绑定后用 `md 档案` 查看 B30 摘要，`md 对比` 和上次不同的成绩对比，`md 单曲 歌名` 查询个人各难度记录（含 B30 之外）。普通绑定查询保留最近两份不同的 B30 快照，按游戏 UID 存在 data/md_data/scores.sqlite3。按昵称查他人不会写入快照。
+
+### 可选 Miao-Yunzai 入口（实验性）
+
+在独立的 Python 虚拟环境中从此仓库安装 MD 插件。把 yunzai/md.js 和 yunzai/bridge.py 放入云崽 plugins/example 下，将 MD_PYTHON 环境变量设为该环境的 Python 绝对路径，重启云崽。使用 #md help、#md 绑定uid、#md 档案、#md b30 等指令。首次由主人执行 #md update。默认数据目录 data/md-bridge，可通过 MD_ROOT 调整。每次查询启动独立 Python 进程，单实例串行处理，超时 120 秒。需要云崽提供全局 segment.image。不要与另一个机器人进程共用绑定目录。

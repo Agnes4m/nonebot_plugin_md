@@ -107,3 +107,16 @@ def test_empty(md, monkeypatch):
     monkeypatch.setattr(md.repo, "get_musics", AsyncMock(return_value={}))
     monkeypatch.setattr(md, "fetch_json", AsyncMock(side_effect=[{"plays": []}, {}]))
     assert "暂无" in asyncio.run(md.b30("demo"))
+
+
+def test_profile(md, tmp_path, monkeypatch):
+    monkeypatch.setattr(md, "data_path", tmp_path)
+    monkeypatch.setattr(md.repo, "get_musics", AsyncMock(return_value={"a": SONG}))
+    monkeypatch.setattr(md.repo, "get_players", AsyncMock(return_value={"1": ["abc","123"]}))
+    p={"plays":[play()],"rl":10.1}
+    monkeypatch.setattr(md, "fetch_json", AsyncMock(side_effect=[p,CE]*4))
+    assert "95.00%" in asyncio.run(md.mdbot("1","档案"))
+    p["plays"][0]["acc"]=99
+    for _ in range(2):
+        assert "+4.00" in asyncio.run(md.mdbot("1","对比"))
+    assert "99.00%" in asyncio.run(md.mdbot("1","单曲 A & B"))

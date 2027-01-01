@@ -60,7 +60,7 @@ def ce_name(ce_data: dict, group: str, idx) -> str:
         return "未知"
 
 
-async def b30(md_uid: str) -> Union[bytes, str]:
+async def b30(md_uid: str, mode: str = "", *, record: bool = False) -> Union[bytes, str]:
     if not md_uid:
         return "无效的玩家UID"
     player_data, ce_data = await asyncio.gather(
@@ -74,11 +74,29 @@ async def b30(md_uid: str) -> Union[bytes, str]:
         player_data.get("plays", []),
         ce_data or {},
         await repo.get_musics(),
+        full=mode.startswith("单曲"),
     )
     if not songs:
         return "暂无可展示的成绩，请确认有游玩记录并使用 /md update 更新曲库"
-    portraits = await prepare_artwork(songs, data_path, config.md_download_portraits)
     overall_ptt = player_data.get("rl") or 0
+    if mode.startswith("单曲"):
+        keyword = mode[2:].strip().casefold()
+        if not keyword:
+            return "用法：md 单曲 歌名"
+        found = [s for s in songs.values() if keyword in s["name"].casefold()]
+        return "\n".join(f"{s['name']} [{s['dif']}] · {s['score']} 分 · {s['acc']:.2%} · {s['ptt']:.3f}\n角色 {s['role']}　精灵 {s['pat']}" for s in found[:8]) or "未找到对应游玩记录"
+    if record:
+        from .profile import snapshot
+        try:
+            text = await asyncio.to_thread(snapshot, data_path, str(md_uid), float(overall_ptt), songs, mode)
+        except Exception as exc:
+            logger.warning(f"成绩存档失败 {type(exc).__name__}")
+            if mode:
+                return "成绩存档不可用，请检查数据目录"
+        else:
+            if mode:
+                return text
+    portraits = await prepare_artwork(songs, data_path, config.md_download_portraits)
     current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     return await t2p(
         template_path=Path(__file__).parent / "template",
@@ -101,6 +119,7 @@ async def parse_songs(
     plays: list,
     ce_data: dict,
     music_data: dict,
+    *, full: bool = False,
 ) -> Dict[int, SongInfo]:
     songs = {}
     for i, play in enumerate(plays, 1):
@@ -122,6 +141,7 @@ async def parse_songs(
 
             song_info: SongInfo = {
                 "uid": song_uid,
+                "chart": song_dif,
                 "dif": music["difficulty"][song_dif],
                 "acc": acc,
                 "ptt": diff * acc,
@@ -147,7 +167,9 @@ async def parse_songs(
             continue
 
     # 按PTT降序排序并取前30
-    best = sorted(songs.values(), key=lambda song: song["ptt"], reverse=True)[:30]
+    best = sorted(songs.values(), key=lambda song: song["ptt"], reverse=True)
+    if not full:
+        best = best[:30]
     return dict(enumerate(best, 1))
 
 
@@ -231,6 +253,9 @@ async def mdbot(qq: str, message: str) -> str:
         "解绑": lambda: unbind_wrapper(qq),
         "unbind": lambda: unbind_wrapper(qq),
         "b30": lambda: b30_wrapper(qq),
+        "档案": lambda: b30_wrapper(qq,"档案"),
+        "对比": lambda: b30_wrapper(qq,"对比"),
+        "单曲": lambda: b30_wrapper(qq," ".join(message_chars)),
         "b30name": lambda: b30_name_wrapper(message_chars),
         "dif": lambda: dif_wrapper(message_chars),
         "song": lambda: song_info_wrapper(message_chars),
@@ -271,11 +296,11 @@ async def unbind_wrapper(qq: str) -> str:
     )
 
 
-async def b30_wrapper(qq: str) -> str:
+async def b30_wrapper(qq: str, mode: str = "") -> str:
     player_data = await repo.get_players()
     if qq not in player_data:
         return "找不到捏，可能是没绑，试试/md help"
-    return await b30(player_data[qq][1])
+    return await b30(player_data[qq][1], mode, record=True)
 
 
 async def b30_name_wrapper(message_chars: list) -> str:
@@ -295,7 +320,7 @@ async def dif_wrapper(message_chars: list) -> str:
 async def song_info_wrapper(message_chars: list) -> str:
     if len(message_chars) < 2:
         return "请输入歌曲名称"
-    return await song_info(message_chars[1])
+    return await song_info(" ".join(message_chars[1:]))
 
 
 async def song_info(name: str) -> str:
